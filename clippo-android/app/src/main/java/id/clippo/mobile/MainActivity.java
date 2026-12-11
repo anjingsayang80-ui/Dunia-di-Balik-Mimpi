@@ -12,6 +12,8 @@ import android.webkit.DownloadListener;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.webkit.WebSettings;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceError;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
@@ -28,6 +30,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         webView = new WebView(this);
+        webView.setBackgroundColor(0xFFFFFFFF);
         setContentView(webView);
 
         CookieManager cookies = CookieManager.getInstance();
@@ -45,22 +48,36 @@ public class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
 
         webView.setWebViewClient(new WebViewClient() {
+            // Keep HTTP/HTTPS redirects and login flows inside the app.
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return handleUrl(request.getUrl());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                Uri uri = Uri.parse(url);
-                String host = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
-                if (host.equals("clippo.id") || host.endsWith(".clippo.id")) return false;
+                return handleUrl(Uri.parse(url));
+            }
 
-                if (url.startsWith("https://") || url.startsWith("http://")
-                        || url.startsWith("mailto:") || url.startsWith("tel:")) {
+            private boolean handleUrl(Uri uri) {
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                if (scheme.equals("http") || scheme.equals("https")) return false;
+                if (scheme.equals("mailto") || scheme.equals("tel")) {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, uri));
                     } catch (ActivityNotFoundException ignored) {
                         Toast.makeText(MainActivity.this, "Tidak ada aplikasi untuk membuka tautan ini", Toast.LENGTH_SHORT).show();
                     }
-                    return true;
                 }
                 return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request.isForMainFrame()) {
+                    Toast.makeText(MainActivity.this, "Clippo gagal dimuat. Periksa internet dan coba buka ulang.", Toast.LENGTH_LONG).show();
+                }
             }
 
             @Override
