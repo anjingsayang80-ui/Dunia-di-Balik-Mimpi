@@ -3,6 +3,8 @@
     <application
         android:allowBackup="false"
         android:label="Clippo"
+        android:icon="@drawable/ic_clippo"
+        android:roundIcon="@drawable/ic_clippo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
